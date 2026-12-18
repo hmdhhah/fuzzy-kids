@@ -23,7 +23,8 @@ export default function AddProduct({ onAddProduct }: AddProductProps) {
     setError("");
     setIsSaving(true);
 
-    const formData = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const formData = new FormData(formElement);
     const name = String(formData.get("name") ?? "").trim();
     const price = Number(formData.get("price"));
     const image = String(formData.get("image") ?? "").trim();
@@ -38,8 +39,7 @@ export default function AddProduct({ onAddProduct }: AddProductProps) {
 
     try {
       await onAddProduct({ name, price, available, image, category });
-      event.currentTarget.reset();
-
+      formElement.reset();
     } catch {
       setError("Could not add the product. Please try again.");
     } finally {

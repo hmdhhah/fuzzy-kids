@@ -51,7 +51,7 @@ html {
 }
 body {
   margin: 0;
-  background: var(--cream);
+  background: #f9ede0;
   color: var(--ink);
 }
 a {
@@ -155,11 +155,10 @@ button {
   stroke-linejoin: round;
 }
 .hero {
-  height: min(46vw, 940px);
-  min-height: 650px;
+  min-height: clamp(600px, 46vw, 940px);
   margin: 74px 2% 0;
   display: grid;
-  grid-template-columns: 40% 60%;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   overflow: hidden;
   border-radius: 44px;
 }
@@ -207,7 +206,8 @@ button {
 .hero-actions {
   z-index: 1;
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.25vw, 18px);
   margin-top: auto;
   padding-top: 40px;
 }
@@ -215,12 +215,12 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 196px;
-  min-height: 82px;
-  padding: 0 28px;
+  min-height: clamp(48px, 5vw, 82px);
+  padding: 0 clamp(16px, 1.8vw, 28px);
   border-radius: 27px;
-  font-size: 22px;
+  font-size: clamp(16px, 1.55vw, 22px);
   font-weight: 700;
+  text-align: center;
   transition:
     transform 0.2s,
     background 0.2s;
@@ -270,9 +270,9 @@ button {
   left: -240px;
   bottom: -110px;
 }
-.hero-photo {
-  position: relative;
-  background: #987452 url("/images/plush-hero.png") center 48% / cover no-repeat;
+.hero {
+  /* position: relative; */
+  background: #fff7ed url("/images/banner.png") right center / cover no-repeat;
 }
 .product-card {
   position: absolute;
@@ -376,7 +376,7 @@ button {
 }
 .addtobag {
   background-color: #b23b5c;
-  border-radius: 32px;
+  /* border-radius: 32px; */
   font-weight: 600;
   color: white;
 }
@@ -400,18 +400,13 @@ button {
   .hero {
     min-height: 600px;
     margin-top: 48px;
-    grid-template-columns: 43% 57%;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
   }
   .hero-copy {
     padding: 52px 42px;
   }
   .hero-copy h1 {
     margin-top: 48px;
-  }
-  .button {
-    min-width: 150px;
-    min-height: 66px;
-    font-size: 18px;
   }
   .product-card {
     width: min(500px, 90%);
@@ -432,6 +427,32 @@ button {
   }
   .rating > span {
     font-size: 15px;
+  }
+}
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    margin: 24px 14px 0;
+    border-radius: 27px;
+  }
+  .hero-copy {
+    padding: clamp(20px, 5vw, 42px);
+  }
+  .hero-copy h1 {
+    margin: 28px 0 18px;
+    font-size: clamp(40px, 10vw, 76px);
+  }
+  .desktop-break {
+    display: none;
+  }
+  .hero-actions {
+    padding-top: 24px;
+  }
+  .hero-photo {
+    aspect-ratio: 4 / 3;
+    max-height: 440px;
+    background-position: center;
   }
 }
 @media (max-width: 720px) {
@@ -458,18 +479,6 @@ button {
     width: 25px;
     height: 25px;
   }
-  .hero {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    min-height: 0;
-    margin: 24px 14px 0;
-    border-radius: 27px;
-  }
-  .hero-copy {
-    min-height: 500px;
-    padding: 34px 28px;
-  }
   .season-pill {
     font-size: 13px;
     padding: 10px 15px;
@@ -478,30 +487,11 @@ button {
     width: 60px;
     height: 60px;
   }
-  .hero-copy h1 {
-    margin: 48px 0 18px;
-    font-size: clamp(54px, 13vw, 76px);
-  }
   .hero-copy p {
     font-size: 17px;
   }
-  .desktop-break {
-    display: none;
-  }
-  .hero-actions {
-    padding-top: 28px;
-    gap: 12px;
-  }
   .button {
-    min-width: 0;
-    min-height: 58px;
-    padding: 0 20px;
     border-radius: 20px;
-    font-size: 16px;
-  }
-  .hero-photo {
-    min-height: 370px;
-    background-position: center;
   }
   .product-card {
     left: 14px;
@@ -647,3 +637,94 @@ button {
     @apply font-sans;
   }
 }
+.footer-paper-edge {
+  background: inherit;
+  clip-path: polygon(
+    0% 55%, 2% 29%, 4% 44%, 6% 71%, 8% 50%,
+    10% 22%, 12% 34%, 14% 61%, 16% 76%, 18% 49%,
+    20% 34%, 22% 52%, 24% 26%, 26% 41%, 28% 66%,
+    30% 58%, 32% 28%, 34% 17%, 36% 43%, 38% 70%,
+    40% 58%, 42% 35%, 44% 46%, 46% 72%, 48% 53%,
+    50% 27%, 52% 38%, 54% 63%, 56% 49%, 58% 21%,
+    60% 33%, 62% 59%, 64% 73%, 66% 52%, 68% 34%,
+    70% 49%, 72% 22%, 74% 36%, 76% 63%, 78% 55%,
+    80% 31%, 82% 45%, 84% 69%, 86% 55%, 88% 23%,
+    90% 38%, 92% 64%, 94% 49%, 96% 30%, 98% 55%,
+    100% 40%, 100% 100%, 0% 100%
+  );
+}
+.storefront-shell {
+  position: relative;
+}
+
+/* Put the header over the image on the homepage. */
+.storefront-shell:has(.storefront > .hero) > .storefront-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  background: transparent;
+  color: #fff8f0;
+}
+
+.storefront-shell:has(.storefront > .hero) > .storefront-header .wordmark,
+.storefront-shell:has(.storefront > .hero) > .storefront-header .main-nav {
+  color: inherit;
+}
+
+.storefront > .hero {
+  min-height: 100svh;
+  margin: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(25, 24, 24, 0.94) 0,
+      rgba(81, 62, 68, 0.82) 4rem,
+      rgba(59, 56, 58, 0.36) 7rem,
+      transparent 12rem
+    ),
+    #fff7ed url("/images/banner.png") center / cover no-repeat;
+}
+
+.storefront > .hero:has(> .hero-intro) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center start;
+  padding: 7rem clamp(1.25rem, 6vw, 6rem) 3rem;
+  
+}
+
+.hero-intro {
+  display: grid;
+  /* place-items: center; */
+  gap: 1rem;
+  max-width: 34rem;
+  /* color: #; */
+  /* background-color: red; */
+  /* text-shadow: 0 2px 16px rgb(44 27 21 / 90%); */
+}
+
+.hero-intro h1 {
+  max-width: 15ch;
+  font-family: Georgia, serif;
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+ 
+  text-wrap: balance;
+}
+
+.hero-intro p {
+  max-width: 34ch;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.5;
+  color: #282828;
+}
+
+.hero-intro a {
+  text-shadow: none;
+  color: white;
+}
+.hero-intro a:hover{
+  color: #b93763;
+} 

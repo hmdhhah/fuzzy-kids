@@ -1,3 +1,4 @@
+import { productWriteDenied } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -6,6 +7,9 @@ type Context = {
 };
 
 export async function PATCH(request: Request, { params }: Context) {
+  const denied = await productWriteDenied(request);
+  if (denied) return denied;
+
   const { id: rawId } = await params;
   const id = Number(rawId);
 
@@ -48,7 +52,10 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 }
 
-export async function DELETE(_request: Request, { params }: Context) {
+export async function DELETE(request: Request, { params }: Context) {
+  const denied = await productWriteDenied(request);
+  if (denied) return denied;
+
   const { id: rawId } = await params;
   const id = Number(rawId);
 

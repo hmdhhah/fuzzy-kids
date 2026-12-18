@@ -22,7 +22,7 @@ type ProductFormData = {
 type EditProductProps = {
   onEditProduct: (product: ProductFormData) => void | Promise<void>;
 };
-export default function AdminProductList() {
+export default function AdminProductList({ refreshVersion = 0 }: { refreshVersion?: number }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -38,7 +38,7 @@ export default function AdminProductList() {
 
   useEffect(() => {
     void loadProducts();
-  }, []);
+  }, [refreshVersion]);
 
   async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

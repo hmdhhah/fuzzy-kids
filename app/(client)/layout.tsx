@@ -1,29 +1,19 @@
 import type { Metadata } from "next";
-import "../globals.css";
 import Footer from "@/components/Footer";
-import { Geist } from "next/font/google";
-import { cn } from "@/lib/utils";
 import Header from "@/components/Header";
-import { ClerkProvider } from "@clerk/nextjs";
-
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Fuzzy Kids",
+  title: "Fuzzy Kids.",
   description:
     "fuzzy kids store front, your one stop shop for your stationaries",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <ClerkProvider>
-   
-       <div className="flex flex-col min-h-screen">
-           <Header />
-          <main className="flex-1" >{children}</main>
-          <Footer />
-       </div>
-   
-    </ClerkProvider>
+    <div className=" storefront-shell flex min-h-screen flex-col">
+      <Header  />
+      <div className="flex-1">{children}</div>
+      <Footer />
+    </div>
   );
 }

@@ -1,57 +1,42 @@
-import React from "react";
-import Container from "./Container";
-import Logo from "./Logo";
-import HeaderMenu from "./HeaderMenu";
-import SearchBar from "./SearchBar";
+import Link from "next/link";
+import { logout } from "@/app/actions/auth";
+import { getCurrentUser } from "@/lib/auth";
 import CartIcon from "./CartIcon";
+import Container from "./Container";
 import FavoriteButton from "./FavoriteButton";
-import SignIn from "./SignIn";
-import { Show } from "@clerk/nextjs";
-
+import HeaderMenu from "./HeaderMenu";
+import Logo from "./Logo";
 import MobileMenu from "./MobileMenu";
-import { currentUser } from "@clerk/nextjs/server";
-import { ClerkLoaded, SignedIn, UserButton } from "@clerk/nextjs";
+import SearchBar from "./SearchBar";
 
-const Header = async () => {
-  const user = await currentUser();
-  console.log(user, "usersssssssss");
+export default async function Header() {
+  const user = await getCurrentUser();
+
   return (
-    <header className="bg-cream py-5">
-      <Container className="flex items-center justify-between">
-        {/* Logo */}
-        <div className="w-auto md:w-1/3 flex items-center gap-2.5 justify-start md:gap-0">
+    <header className="storefront-header  py-5">
+      <Container className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex shrink-0 items-center gap-2.5 md:gap-0">
           <MobileMenu />
           <Logo />
         </div>
         <HeaderMenu />
-        {/* NavButtons */}
-        {/* <nav className="main-nav" aria-label="Main navigation">
-          <a href="#shop">Shop</a>
-          <a href="#collections">Collections</a>
-          <a href="#about">About</a>
-          <a href="#gift-guide">Gift Guide</a>
-        </nav> */}
-        {/* NavAdmin */}
-        <div className="w-auto md:w-1/3 flex items-center justify-end space-x-4">
-          <SearchBar />
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm sm:gap-x-4 xl:ml-0">
+          {/* <SearchBar /> */}
           <CartIcon />
-          <FavoriteButton />
-      
-        <div className="mx-5 ">
-           <Show when="signed-in">
-          {" "}
-          <UserButton />
-        </Show>
-        <ClerkLoaded>{!user && <SignIn />}</ClerkLoaded>
+          {/* <FavoriteButton /> */}
+          {user ? (
+            <>
+              {user.role === "ADMIN" && <Link href="/admin">Admin</Link>}
+              <Link href="/orders">My Orders</Link>
+              <form action={logout}>
+                <button type="submit" className="underline">Sign out</button>
+              </form>
+            </>
+          ) : (
+            <Link href="/login">Sign in</Link>
+          )}
         </div>
-         </div>
-        {/* <div className="header-actions">
-          <button aria-label="Search"><SearchIcon  /></button>
-          <button aria-label="Shopping bag"><BagIcon/></button>
-        </div> */}
       </Container>
     </header>
   );
-};
-
-export default Header;
+}

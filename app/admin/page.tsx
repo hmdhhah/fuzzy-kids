@@ -1,58 +1,22 @@
-"use client";
-import AddProduct from "@/components/AddProduct";
-import AdminProductList from "@/components/AdminProductList";
-import ProductCard from "@/components/Products";
-import axios from "axios";
-import { useState } from "react";
+import { redirect } from "next/navigation";
+import { logout } from "@/app/actions/auth";
+import AdminDashboard from "@/components/AdminDashboard";
+import { getCurrentUser } from "@/lib/auth";
+import SideMenu from "@/components/SideMenu";
 
-export default function AdminPage() {
-  const [showForm, setShowForm] = useState(false);
+export default async function AdminPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/admin");
+  if (user.role !== "ADMIN") redirect("/orders");
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-8">
-          <p className="text-sm font-medium uppercase tracking-widest text-pink-600">
-            Fuzzy Kids
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-gray-900">
-            Admin Dashboard
-          </h1>
-          <p className="mt-2 text-gray-600">
-            Manage your products and store inventory.
-          </p>
-        </header>
-
-        <section className="rounded-xl border bg-white p-6 shadow-sm">
-          <div className="">
-            <h2 className="text-xl font-semibold text-gray-900">Products</h2>
-
-            {showForm ? (
-              <AddProduct
-                onAddProduct={async (product) => {
-                  console.log(product, "product");
-                  const res = await axios({
-                    url: "/api/products",
-                    method: "POST",
-                    data: product,
-                  });
-                }}
-              />
-            ) : (
-              <button
-                type="button"
-                className="mt-5 rounded-lg bg-pink-600 px-5 py-3 font-medium text-white hover:bg-pink-700"
-                onClick={() => {
-                  setShowForm(true);
-                }}
-              >
-                Add New Product
-              </button>
-            )}
-          </div>
-        </section>
-        <AdminProductList />
-      </div>
-    </main>
+    <>
+    
+      <form action={logout} className="p-4 flex justify-end bg-amber-200">
+        <button type="submit" className="underline mx-3">Sign out</button>
+      </form>
+      <AdminDashboard />
+     
+    </>
   );
 }

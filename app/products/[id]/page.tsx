@@ -4,7 +4,8 @@ import axios from "axios";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useCart } from "../../cart-provider";
 
 type Product = {
   id: number;
@@ -16,6 +17,8 @@ type Product = {
 };
 
 export default function ProductDetailPage() {
+  const { addItem, ready } = useCart();
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -38,15 +41,24 @@ export default function ProductDetailPage() {
   }, [params.id]);
 
   if (loading) {
-    return <main className="grid min-h-screen place-items-center text-stone-500">Loading product…</main>;
+    return (
+      <main className="grid min-h-screen place-items-center text-stone-500">
+        Loading product…
+      </main>
+    );
   }
 
   if (error || !product) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#faf8f5] px-6 text-center">
         <div>
-          <p className="text-lg font-medium text-stone-800">{error || "Product not found."}</p>
-          <Link href="/" className="mt-4 inline-block text-sm underline underline-offset-4">
+          <p className="text-lg font-medium text-stone-800">
+            {error || "Product not found."}
+          </p>
+          <Link
+            href="/"
+            className="mt-4 inline-block text-sm underline underline-offset-4"
+          >
             Back to shop
           </Link>
         </div>
@@ -63,7 +75,10 @@ export default function ProductDetailPage() {
           fuzzy<span className="font-normal"> kids</span>
           <span className="text-rose-500">.</span>
         </Link>
-        <Link href="/" className="text-sm text-stone-500 transition hover:text-stone-900">
+        <Link
+          href="/"
+          className="text-sm text-stone-500 transition hover:text-stone-900"
+        >
           ← Back to shop
         </Link>
       </header>
@@ -107,9 +122,13 @@ export default function ProductDetailPage() {
           </p>
 
           <div className="mt-8 flex items-center gap-3 text-sm">
-            <span className={`size-2 rounded-full ${product.available ? "bg-emerald-500" : "bg-stone-300"}`} />
+            <span
+              className={`size-2 rounded-full ${product.available ? "bg-emerald-500" : "bg-stone-300"}`}
+            />
             <span className="text-stone-600">
-              {product.available ? "Ready for a new home" : "Currently out of stock"}
+              {product.available
+                ? "Ready for a new home"
+                : "Currently out of stock"}
             </span>
           </div>
 
@@ -136,8 +155,12 @@ export default function ProductDetailPage() {
 
             <button
               type="button"
-              disabled={!product.available}
-              className="h-14 flex-1 cursor-pointer rounded-full bg-[#f0e9df]  px-8 text-sm font-medium text-white transition hover:bg-[#b23b5c]  disabled:cursor-not-allowed disabled:bg-stone-300"
+              disabled={!ready || !product.available}
+              onClick={() => {
+                addItem(product.id, quantity);
+                router.push("/cart");
+              }}
+              className="min-h-14 flex-1 cursor-pointer rounded-full bg-[#b23b5c] px-8 text-sm font-medium text-white transition hover:bg-[#9d304f] disabled:cursor-not-allowed disabled:bg-stone-300"
             >
               {product.available ? `Add ${quantity} to bag` : "Out of stock"}
             </button>

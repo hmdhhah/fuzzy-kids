@@ -1,18 +1,29 @@
+"use client";
+
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import React from "react";
+import { useCart } from "@/app/cart-provider";
 
-const CartIcon = () => {
+export default function CartIcon() {
+  const { items, ready } = useCart();
+  const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+
   return (
-    <div>
-      <Link href="/cart" className="relative">
-        <ShoppingCart />
-        <span className="absolute -top-1 -right-1 bg-[#d94f7c] text-white h-3.5 rounded-full text-xs  w-3.5 flex items-center justify-center ">
-          0{" "}
-        </span>
-      </Link>
-    </div>
-  );
-};
+    <Link
+      href="/cart"
+      className="relative inline-flex "
+      aria-label={ready ? `Shopping bag, ${itemCount} items` : "Shopping bag"}
+    >
+      <ShoppingCart aria-hidden="true"  className="  "/>
 
-export default CartIcon;
+      {ready && itemCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#d94f7c] px-1 text-xs font-semibold text-white"
+        >
+          {itemCount}
+        </span>
+      )}
+    </Link>
+  );
+}

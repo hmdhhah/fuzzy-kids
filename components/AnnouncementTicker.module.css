@@ -1,0 +1,52 @@
+.ticker {
+  overflow: hidden;
+  background: #9b4761c6;
+  color: #423128;
+  font-size: 0.875rem;
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: scroll 16s linear infinite;
+}
+
+.message {
+  flex: 0 0 auto;
+  min-width: 100vw;
+  padding: clamp(1rem, 4vw, 3rem) 1rem;
+  text-align: center;
+  font-size: clamp(1.125rem, 3vw, 2.1875rem);
+  white-space: nowrap;
+}
+
+.star {
+  margin-inline: 1em;
+}
+
+.ticker:hover .track {
+  animation-play-state: paused;
+}
+
+@keyframes scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    width: 100%;
+    animation: none;
+  }
+
+  .message {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .message[aria-hidden="true"] {
+    display: none;
+  }
+}

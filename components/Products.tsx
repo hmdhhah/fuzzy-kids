@@ -5,6 +5,8 @@ import { SquarePen, Trash } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useCart } from "@/app/cart-provider";
+import { useRouter } from "next/navigation";
 
 type Product = {
   id: number;
@@ -25,6 +27,8 @@ export default function ProductCard({
   onEdit,
   onDelete,
 }: ProductCardProps) {
+  const router = useRouter();
+  const { addItem, ready } = useCart();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -62,20 +66,20 @@ export default function ProductCard({
   }
 
   return (
-    <div className="p-4 grid grid-cols-3 ">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 pt-6 sm:grid-cols-2 sm:gap-6 sm:px-6 lg:grid-cols-3">
       {products.map((product) => (
         <div
           key={product.id}
-          className="group relative mx-2 mt-8 rounded-[20px] border border-gray-200 bg-[#FBF5E6] p-4 shadow-sm transition-shadow hover:shadow-md"
+          className="group relative min-w-0  bg-[#f9ede0] p-4 border border-black hover:shadow-md"
         >
           <Link key={product.id} href={`/products/${product.id}`}>
-            <div className="relative h-48 w-full overflow-hidden rounded-md bg-gray-100">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-gray-100">
               <Image
                 src={product.image || "/images/plush-hero.png"}
                 alt={product.name}
                 fill
                 unoptimized
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                 className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
               />
             </div>
@@ -88,11 +92,11 @@ export default function ProductCard({
               </p>
             )}
             <Link key={product.id} href={`/products/${product.id}`}>
-              <h3 className="text-sm font-semibold text-gray-900">
-                <p>{product.name}</p>
+              <h3 className="wrap-anywhere text-sm font-semibold text-gray-900">
+                {product.name}
               </h3>
             </Link>
-            <div className="mt-2 flex items-center justify-between gap-3">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <p className="price">₹{Number(product.price).toFixed(2)}</p>
               {isAdmin ? (
                 <div>
@@ -109,8 +113,13 @@ export default function ProductCard({
               ) : (
                 <button
                   type="button"
-                  disabled={!product.available}
-                  className="addtobag px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => {
+                    addItem(product.id, 1);
+                    router.push("/cart");
+                  }}
+                  disabled={!ready || !product.available}
+
+                  className="addtobag px-4 py-3 text-sm disabled:cursor-not-allowed  cursor-pointer"
                 >
                   {product.available ? "Add to Bag" : "Out of Stock"}
                 </button>
