@@ -33,6 +33,8 @@ export async function POST(request: Request) {
       available: body.available,
       image: body.image,
       category: body.category,
+      isNewArrival: body.isNewArrival === true,
+
     },
   });
   return Response.json({
@@ -40,4 +42,3 @@ export async function POST(request: Request) {
     data: saved1,
   });
 }
-

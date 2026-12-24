@@ -19,12 +19,12 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="new-arrivals" className="pt-8 sm:pt-12">
+      <section aria-labelledby="shop-collection" className="pt-8 sm:pt-12">
         <h2
-          id="new-arrivals"
+          id="shop-collection"
           className="mx-auto max-w-7xl px-4 font-serif text-3xl text-[#4A3428] sm:px-6 sm:text-4xl"
         >
-          New Arrivals
+          Make it yours
         </h2>
         <ProductCard />
       </section>

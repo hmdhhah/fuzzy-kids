@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
@@ -63,4 +64,11 @@ export async function productWriteDenied(request: Request) {
   if (user.role !== "ADMIN" || (fetchSite && fetchSite !== "same-origin")) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
+}
+
+export async function requireAdmin(destination: string) {
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(destination)}`);
+  if (user.role !== "ADMIN") redirect("/orders");
+  return user;
 }

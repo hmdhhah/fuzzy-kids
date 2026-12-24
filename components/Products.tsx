@@ -15,17 +15,20 @@ type Product = {
   available: boolean;
   image?: string;
   category?: string;
+  isNewArrival: boolean;
 };
 type ProductCardProps = {
   isAdmin?: boolean;
   onEdit?: (product: Product) => void;
   onDelete?: (id: string) => void;
+  collection?: "new-arrivals" | "shop-collection";
 };
 
 export default function ProductCard({
   isAdmin,
   onEdit,
   onDelete,
+  collection,
 }: ProductCardProps) {
   const router = useRouter();
   const { addItem, ready } = useCart();
@@ -53,6 +56,14 @@ export default function ProductCard({
     loadProducts();
   }, []);
 
+  const visibleProducts = collection
+    ? products.filter((product) => product.isNewArrival === (collection === "new-arrivals"))
+    : products;
+
+  if (collection && (loading || error || visibleProducts.length === 0)) {
+    return null;
+  }
+
   if (loading) {
     return <p className="mt-10 text-center">Loading products...</p>;
   }
@@ -61,13 +72,13 @@ export default function ProductCard({
     return <p className="mt-10 text-center text-red-600">{error}</p>;
   }
 
-  if (products.length === 0) {
+  if (visibleProducts.length === 0) {
     return <p className="mt-10 text-center">No products available.</p>;
   }
 
-  return (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 pt-6 sm:grid-cols-2 sm:gap-6 sm:px-6 lg:grid-cols-3">
-      {products.map((product) => (
+  const grid = (
+    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 pt-6 sm:grid-cols-2 sm:gap-6 sm:px-6 lg:grid-cols-4">
+      {visibleProducts.map((product) => (
         <div
           key={product.id}
           className="group relative min-w-0  bg-[#f9ede0] p-4 border border-black hover:shadow-md"
@@ -98,19 +109,7 @@ export default function ProductCard({
             </Link>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <p className="price">₹{Number(product.price).toFixed(2)}</p>
-              {isAdmin ? (
-                <div>
-                  <button
-                    className="bg-[#b23b5c]   rounded-4xl font-light  px-4 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                    onClick={() => setEditingId(product.id)}
-                  >
-                    <SquarePen />
-                  </button>
-                  <button className="bg-[#b23b5c]   rounded-4xl font-light  px-4 py-3 mx-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ">
-                    <Trash />
-                  </button>
-                </div>
-              ) : (
+             
                 <button
                   type="button"
                   onClick={() => {
@@ -123,11 +122,34 @@ export default function ProductCard({
                 >
                   {product.available ? "Add to Bag" : "Out of Stock"}
                 </button>
-              )}
+             
             </div>
           </div>
         </div>
       ))}
     </div>
+  );
+  if (!collection) {
+    return grid;
+  }
+
+  return (
+    <main>
+       <section aria-labelledby={collection} className="pt-8 sm:pt-12">
+      <h2
+        id={collection}
+        className="mx-auto max-w-7xl px-4 font-serif text-3xl text-[#4A3428] sm:px-6 sm:text-4xl"
+      >
+        {collection === "new-arrivals" ? "New Arrivals" : "Shop the Collection"}
+      </h2>
+      {grid}
+    </section>
+<section>
+  
+</section>
+
+    </main>
+   
+    
   );
 }

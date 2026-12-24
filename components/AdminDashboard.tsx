@@ -23,9 +23,7 @@ export default function AdminDashboard() {
           </p>
         </header>
 
-        <section className="rounded-xl border bg-white p-6 shadow-sm">
           <div className="">
-            <h2 className="text-xl font-semibold text-gray-900">Products</h2>
 
             {showForm ? (
               <AddProduct
@@ -41,7 +39,7 @@ export default function AdminDashboard() {
             ) : (
               <button
                 type="button"
-                className="mt-5 rounded-lg bg-pink-600 px-5 py-3 font-medium text-white hover:bg-pink-700"
+                className="mt-5  rounded-lg bg-pink-600 px-5 py-3 font-medium text-white hover:bg-pink-700"
                 onClick={() => {
                   setShowForm(true);
                 }}
@@ -50,7 +48,6 @@ export default function AdminDashboard() {
               </button>
             )}
           </div>
-        </section>
         <AdminProductList refreshVersion={productListVersion} />
       </div>
     </main>

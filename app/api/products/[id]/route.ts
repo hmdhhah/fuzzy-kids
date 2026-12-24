@@ -21,9 +21,17 @@ export async function PATCH(request: Request, { params }: Context) {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const price = Number(body.price);
-    const image = typeof body.image === "string" ? body.image.trim() : "";
+    const image = typeof body.image === "string" ? body.image.trim() : undefined;
     const category =
       typeof body.category === "string" ? body.category.trim() : "";
+    const { isNewArrival } = body;
+
+    if (isNewArrival !== undefined && typeof isNewArrival !== "boolean") {
+      return NextResponse.json(
+        { error: "isNewArrival must be a boolean" },
+        { status: 400 },
+      );
+    }
 
     if (!name || !Number.isFinite(price) || price <= 0) {
       return NextResponse.json(
@@ -37,9 +45,10 @@ export async function PATCH(request: Request, { params }: Context) {
       data: {
         name,
         price,
-        image,
+        ...(image !== undefined ? { image } : {}),
         category,
         available: Boolean(body.available),
+        ...(typeof isNewArrival === "boolean" ? { isNewArrival } : {}),
       },
     });
 

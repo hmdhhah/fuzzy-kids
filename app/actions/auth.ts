@@ -12,7 +12,8 @@ export async function submitCredentials(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const mode = formData.get("mode") === "signup" ? "signup" : "login";
   const next = formData.get("next");
-  const destination = next === "/cart" || next === "/orders" || next === "/admin" ? next : undefined;
+  const adminDestination = next === "/admin" || next === "/admin/products" || next === "/admin/orders";
+  const destination = adminDestination || next === "/cart" || next === "/orders" ? next : undefined;
 
   function fail(error: string): never {
     const query = new URLSearchParams({ mode, error });
@@ -45,7 +46,7 @@ export async function submitCredentials(formData: FormData) {
   }
 
   await createSession(user.id);
-  if (destination && (destination !== "/admin" || user.role === "ADMIN")) {
+  if (destination && (!adminDestination || user.role === "ADMIN")) {
     redirect(destination);
   }
   redirect(user.role === "ADMIN" ? "/admin" : "/orders");

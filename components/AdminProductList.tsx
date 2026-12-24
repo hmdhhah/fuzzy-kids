@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadProductImage } from "@/lib/upload-product-image";
 import axios from "axios";
 import { useEffect, useState } from "react";
 
@@ -10,21 +11,17 @@ type Product = {
   available: boolean;
   image: string | null;
   category: string | null;
+  isNewArrival: boolean;
 };
 
-type ProductFormData = {
-  name: string;
-  price: number;
-  available: boolean;
-  image: string;
-  category: string;
-};
-type EditProductProps = {
-  onEditProduct: (product: ProductFormData) => void | Promise<void>;
-};
-export default function AdminProductList({ refreshVersion = 0 }: { refreshVersion?: number }) {
+export default function AdminProductList({
+  refreshVersion = 0,
+}: {
+  refreshVersion?: number;
+}) {
   const [products, setProducts] = useState<Product[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
   async function loadProducts() {
@@ -42,32 +39,41 @@ export default function AdminProductList({ refreshVersion = 0 }: { refreshVersio
 
   async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (editingId === null) return;
+    if (editingId === null || isSaving) return;
 
     const form = new FormData(event.currentTarget);
 
+    const imageFile = form.get("image");
+    setError("");
+    setIsSaving(true);
+
     try {
+      const image = imageFile instanceof File && imageFile.size
+        ? await uploadProductImage(imageFile)
+        : undefined;
       await axios.patch(`/api/products/${editingId}`, {
         name: form.get("name"),
         price: form.get("price"),
-        image: form.get("image"),
+        image,
         category: form.get("category"),
         available: form.get("available") === "on",
+        isNewArrival: form.get("isNewArrival") === "on",
       });
 
       setEditingId(null);
       setError("");
       await loadProducts();
-      
-    } catch {
-      setError("Could not save changes.");
+    } catch (error) {
+      setError(error instanceof Error && !axios.isAxiosError(error)
+        ? error.message
+        : "Could not save changes.");
+    } finally {
+      setIsSaving(false);
     }
   }
 
   async function deleteProduct(product: Product) {
-    const confirmed = window.confirm(
-      `Permanently delete "${product.name}"?`,
-    );
+    const confirmed = window.confirm(`Permanently delete "${product.name}"?`);
     if (!confirmed) return;
 
     try {
@@ -119,13 +125,18 @@ export default function AdminProductList({ refreshVersion = 0 }: { refreshVersio
               className="w-full rounded border p-2"
               aria-label="Category"
             />
-            <input
-              name="image"
-              type="url"
-              defaultValue={product.image ?? ""}
-              className="w-full rounded border p-2"
-              aria-label="Image URL"
-            />
+            <label className="block text-sm">
+              Replace product image
+              <input
+                name="image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="mt-1 w-full rounded border p-2"
+              />
+              <span className="mt-1 block text-gray-600">
+                JPEG, PNG, or WebP up to 4 MB.
+              </span>
+            </label>
             <label className="flex items-center gap-2">
               <input
                 name="available"
@@ -134,12 +145,27 @@ export default function AdminProductList({ refreshVersion = 0 }: { refreshVersio
               />
               Available for sale
             </label>
+            <label className="flex items-center gap-2">
+              <input
+                name="isNewArrival"
+                type="checkbox"
+                defaultChecked={product.isNewArrival}
+                className="size-4 accent-pink-600"
+              />
+              Show in New Arrivals
+            </label>
+            {product.isNewArrival && (
+              <span className="mt-2 inline-block rounded-full bg-pink-50 px-2 py-1 text-xs text-pink-800">
+                New Arrival
+              </span>
+            )}
 
-            <button className="rounded bg-pink-600 px-4 py-2 text-white" >
-              Save
+            <button disabled={isSaving} className="rounded bg-pink-600 px-4 py-2 text-white disabled:opacity-60">
+              {isSaving ? "Saving…" : "Save"}
             </button>
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => setEditingId(null)}
               className="ml-2 rounded border px-4 py-2"
             >
@@ -162,6 +188,7 @@ export default function AdminProductList({ refreshVersion = 0 }: { refreshVersio
             <div className="flex gap-2">
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={() => setEditingId(product.id)}
                 className="rounded border px-3 py-2"
               >

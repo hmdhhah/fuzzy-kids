@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadProductImage } from "@/lib/upload-product-image";
 import { useState, type FormEvent } from "react";
 
 type ProductFormData = {
@@ -8,6 +9,7 @@ type ProductFormData = {
   available: boolean;
   image: string;
   category: string;
+  isNewArrival: boolean;
 };
 
 type AddProductProps = {
@@ -21,27 +23,36 @@ export default function AddProduct({ onAddProduct }: AddProductProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setIsSaving(true);
 
     const formElement = event.currentTarget;
     const formData = new FormData(formElement);
     const name = String(formData.get("name") ?? "").trim();
     const price = Number(formData.get("price"));
-    const image = String(formData.get("image") ?? "").trim();
+    const imageFile = formData.get("image");
     const category = String(formData.get("category") ?? "").trim();
     const available = formData.get("available") === "on";
+    const isNewArrival = formData.get("isNewArrival") === "on";
 
-    if (!name || !image || !category || !Number.isFinite(price) || price <= 0) {
-      setError("Enter a name, valid price, image URL, and category.");
-      setIsSaving(false);
+
+    if (!name || !(imageFile instanceof File) || !imageFile.size || !category || !Number.isFinite(price) || price <= 0) {
+      setError("Enter a name, valid price, image, and category.");
       return;
     }
 
+    setIsSaving(true);
     try {
-      await onAddProduct({ name, price, available, image, category });
+      const image = await uploadProductImage(imageFile);
+      await onAddProduct({
+        name,
+        price,
+        available,
+        image,
+        category,
+        isNewArrival,
+      });
       formElement.reset();
-    } catch {
-      setError("Could not add the product. Please try again.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not add the product.");
     } finally {
       setIsSaving(false);
     }
@@ -53,14 +64,20 @@ export default function AddProduct({ onAddProduct }: AddProductProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="name"
+          className="block text-sm font-medium text-gray-700"
+        >
           Product name
         </label>
         <input id="name" name="name" required className={fieldClass} />
       </div>
 
       <div>
-        <label htmlFor="price" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="price"
+          className="block text-sm font-medium text-gray-700"
+        >
           Price (₹)
         </label>
         <input
@@ -75,17 +92,31 @@ export default function AddProduct({ onAddProduct }: AddProductProps) {
       </div>
 
       <div>
-        <label htmlFor="category" className="block text-sm font-medium text-gray-700">
+        <label
+          htmlFor="category"
+          className="block text-sm font-medium text-gray-700"
+        >
           Category
         </label>
         <input id="category" name="category" required className={fieldClass} />
       </div>
 
       <div>
-        <label htmlFor="image" className="block text-sm font-medium text-gray-700">
-          Image URL
+        <label
+          htmlFor="image"
+          className="block text-sm font-medium text-gray-700"
+        >
+          Product image
         </label>
-        <input id="image" name="image" type="url" required className={fieldClass} />
+        <input
+          id="image"
+          name="image"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          required
+          className={fieldClass}
+        />
+        <p className="mt-1 text-sm text-gray-600">JPEG, PNG, or WebP up to 4 MB.</p>
       </div>
 
       <label className="flex items-center gap-2 text-sm text-gray-700">
@@ -97,9 +128,15 @@ export default function AddProduct({ onAddProduct }: AddProductProps) {
         />
         Available for sale
       </label>
-
+<label className="flex items-center gap-2 text-sm text-gray-700">
+  <input
+    name="isNewArrival"
+    type="checkbox"
+    className="size-4 accent-pink-600"
+  />
+  Show in New Arrivals
+</label>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      
 
       <button
         type="submit"
