@@ -1,158 +1,96 @@
-import { requireAdmin } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { ArrowRight, Clock3, PackageCheck, PackageX } from "lucide-react";
 import Link from "next/link";
+import { ArrowRight, ClipboardList, Clock3, IndianRupee, PackageCheck, Plus } from "lucide-react";
+import { getOverview } from "@/lib/admin/orders";
+import { requireAdmin } from "@/lib/auth";
+import { formatPrice } from "@/lib/categories";
+import OrderTable from "@/components/admin/OrderTable";
 
-const statusStyles: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-900",
-  CONFIRMED: "bg-emerald-100 text-emerald-900",
-  PROCESSING: "bg-blue-100 text-blue-900",
-  SHIPPED: "bg-indigo-100 text-indigo-900",
-  DELIVERED: "bg-emerald-100 text-emerald-900",
-  CANCELLED: "bg-rose-100 text-rose-900",
-};
-
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  dateStyle: "medium",
-  timeZone: "Asia/Kolkata",
-});
+const monthFormat = new Intl.DateTimeFormat("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
 
 export default async function AdminPage() {
   await requireAdmin("/admin");
-
-  const [pending, available, unavailable, recentOrders] = await Promise.all([
-    prisma.order.count({ where: { status: "PENDING" } }),
-    prisma.product.count({ where: { available: true } }),
-    prisma.product.count({ where: { available: false } }),
-    prisma.order.findMany({
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 5,
-      select: {
-        id: true,
-        orderNumber: true,
-        customerEmail: true,
-        createdAt: true,
-        status: true,
-      },
-    }),
-  ]);
-
+  const data = await getOverview();
   const cards = [
-    {
-      label: "Pending orders",
-      count: pending,
-      href: "/admin/orders",
-      icon: Clock3,
-      color: "bg-amber-100 text-amber-900",
-    },
-    {
-      label: "Available products",
-      count: available,
-      href: "/admin/products",
-      icon: PackageCheck,
-      color: "bg-emerald-100 text-emerald-900",
-    },
-    {
-      label: "Unavailable products",
-      count: unavailable,
-      href: "/admin/products",
-      icon: PackageX,
-      color: "bg-rose-100 text-rose-900",
-    },
+    { label: "Total revenue", value: formatPrice(data.revenue), icon: IndianRupee },
+    { label: "Total orders", value: data.totalOrders, icon: ClipboardList },
+    { label: "Active products", value: data.active, icon: PackageCheck },
+    { label: "Pending orders", value: data.pendingOrders, icon: Clock3 },
   ];
+  const maxRevenue = Math.max(0, ...data.sales.map(({ revenue }) => revenue.toNumber()));
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
-      <h1 className="text-3xl font-bold tracking-tight">Store overview</h1>
-
-      <section aria-label="Store summary" className="grid gap-4 sm:grid-cols-3">
-        {cards.map(({ label, count, href, icon: Icon, color }) => (
-          <Link
-            key={label}
-            href={href}
-            className="rounded-2xl border border-stone-200 bg-white p-5 hover:border-rose-300 hover:shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <span className={`rounded-xl p-2.5 ${color}`}>
-                <Icon size={20} aria-hidden="true" />
-              </span>
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-                className="text-stone-500"
-              />
+    <>
+      <div className="admin-toolbar">
+        <p className="admin-muted text-sm">Sales, fulfillment, and product availability at a glance.</p>
+        <div className="flex flex-wrap gap-2">
+          <Link className="admin-button" href="/admin/orders">Manage orders <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className="admin-button admin-button-primary" href="/admin/products/new"><Plus size={17} aria-hidden="true" /> Add product</Link>
+        </div>
+      </div>
+      <section className="admin-metrics" aria-label="Store metrics">
+        {cards.map(({ label, value, icon: Icon }) => (
+          <div key={label} className="admin-panel admin-panel-padding space-y-3">
+            <span className="grid size-9 place-items-center rounded-lg bg-[#fce4e5] text-[#74334c]">
+              <Icon size={18} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="admin-muted text-sm">{label}</p>
+              <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums wrap-anywhere">{typeof value === "number" ? value.toLocaleString("en-IN") : value}</p>
             </div>
-            <p className="mt-4 text-sm font-medium text-stone-600">{label}</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums">{count}</p>
-          </Link>
+          </div>
         ))}
       </section>
 
-      <section
-        aria-labelledby="recent-orders-title"
-        className="overflow-hidden rounded-2xl border border-stone-200 bg-white"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-stone-200 px-5 py-4">
-          <h2 id="recent-orders-title" className="text-lg font-semibold">
-            Recent orders
-          </h2>
-          <Link
-            href="/admin/orders"
-            className="text-sm font-semibold text-rose-800 hover:underline"
-          >
-            View all orders
-          </Link>
-        </div>
-
-        {recentOrders.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-stone-600">No orders yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table
-              aria-labelledby="recent-orders-title"
-              className="w-full min-w-[32rem] text-left text-sm"
-            >
-              <thead className="bg-stone-50 text-stone-600">
-                <tr>
-                  <th scope="col" className="px-5 py-3">Order</th>
-                  <th scope="col" className="px-5 py-3">Customer</th>
-                  <th scope="col" className="px-5 py-3">Date</th>
-                  <th scope="col" className="px-5 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {recentOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      <Link
-                        href={`/admin/orders#order-${order.id}`}
-                        className="font-semibold text-rose-800 hover:underline"
-                      >
-                        {order.orderNumber}
-                      </Link>
-                    </td>
-                    <td className="break-all px-5 py-4">
-                      {order.customerEmail}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      {dateFormat.format(order.createdAt)}
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
-                          statusStyles[order.status] ?? "bg-stone-100 text-stone-800"
-                        }`}
-                      >
-                        {order.status.toLowerCase()}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="admin-split">
+        <section className="admin-panel admin-panel-padding space-y-4" aria-labelledby="sales-heading">
+          <div>
+            <h2 id="sales-heading" className="admin-section-heading">Sales overview</h2>
+            <p className="admin-muted mt-1 text-sm">Recorded paid INR payments by order month · last 6 months</p>
           </div>
-        )}
+          {maxRevenue > 0 ? (
+            <>
+              <div className="admin-sales" aria-hidden="true">
+                {data.sales.map(({ month, revenue }) => (
+                  <div key={month}>
+                    <div className="admin-sales-bar"><span style={{ height: `${(revenue.toNumber() / maxRevenue) * 100}%` }} /></div>
+                    <p className="admin-muted mt-2 text-center text-xs">{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}</p>
+                  </div>
+                ))}
+              </div>
+              <details className="text-sm">
+                <summary className="admin-link cursor-pointer">Monthly values</summary>
+                <dl className="mt-2 space-y-2">
+                  {data.sales.map(({ month, revenue }) => (
+                    <div key={month} className="flex justify-between gap-3">
+                      <dt>{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}</dt>
+                      <dd className="tabular-nums">{formatPrice(revenue.toNumber())}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            </>
+          ) : <p className="admin-muted rounded-lg bg-stone-50 px-4 py-8 text-center text-sm">No recorded paid sales in this period.</p>}
+        </section>
+        <section className="admin-panel admin-panel-padding space-y-4" aria-labelledby="availability-heading">
+          <h2 id="availability-heading" className="admin-section-heading">Product availability</h2>
+          {data.active + data.inactive > 0 ? (
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between gap-3 rounded-lg bg-stone-50 p-3"><dt>Available</dt><dd className="font-semibold tabular-nums">{data.active}</dd></div>
+              <div className="flex justify-between gap-3 rounded-lg bg-stone-50 p-3"><dt>Unavailable</dt><dd className="font-semibold tabular-nums">{data.inactive}</dd></div>
+            </dl>
+          ) : <p className="admin-muted text-sm">No products in the catalog yet.</p>}
+          <Link className="admin-link inline-flex items-center gap-2 text-sm" href="/admin/inventory">
+            View inventory <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </section>
+      </div>
+      <section className="space-y-3" aria-labelledby="recent-heading">
+        <div className="admin-toolbar">
+          <h2 id="recent-heading" className="admin-section-heading">Recent orders</h2>
+          <Link className="admin-link text-sm" href="/admin/orders">View all orders</Link>
+        </div>
+        <OrderTable orders={data.recent} />
       </section>
-    </main>
+    </>
   );
 }

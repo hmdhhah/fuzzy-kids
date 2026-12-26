@@ -1,0 +1,12 @@
+.heading {
+  padding-top: 35px;
+  color: #493527;
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.highlight {
+  color: #b3345c;
+  font-style: italic;
+}

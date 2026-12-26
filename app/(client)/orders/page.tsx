@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { storeWhatsAppNumber, whatsappOrderUrl } from "@/lib/order-message";
+import { formatOrderNumber } from "@/lib/order-number";
 import { prisma } from "@/lib/prisma";
 
 const date = new Intl.DateTimeFormat("en-IN", {
@@ -21,7 +22,7 @@ export default async function OrdersPage() {
   const number = storeWhatsAppNumber();
 
   return (
-    <section className="mx-auto max-w-3xl px-4 py-10">
+    <main className="bg-white rounded-3xl px-10 mb-9 mx-auto max-w-4xl py-10">
       <h1 className="mb-6 text-3xl font-bold">My Orders</h1>
       {orders.length === 0 ? (
         <p>You have no orders yet. <Link className="underline" href="/shop">Shop now</Link></p>
@@ -32,7 +33,7 @@ export default async function OrdersPage() {
             return (
               <li key={order.id} className="rounded-xl border p-5">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <h2 className="font-semibold">{order.orderNumber}</h2>
+                  <h2 className="font-semibold">{formatOrderNumber(order.id)}</h2>
                   <span className="rounded bg-rose-50 px-2 py-1 text-sm">{order.status}</span>
                 </div>
                 <p className="mt-1 text-sm text-stone-600">{date.format(order.createdAt)}</p>
@@ -55,6 +56,6 @@ export default async function OrdersPage() {
           })}
         </ul>
       )}
-    </section>
+    </main>
   );
 }

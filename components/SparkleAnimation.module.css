@@ -1,0 +1,43 @@
+.frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  isolation: isolate;
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+}
+
+.field {
+  position: absolute;
+  inset: -0.65em -0.36em;
+  pointer-events: none;
+}
+
+.sparkle {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: none;
+  transform: translate(-50%, -50%);
+}
+
+.resting {
+  display: block;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sparkle {
+    display: block;
+    animation: twinkle 5.4s ease-in-out infinite;
+    animation-delay: var(--delay);
+  }
+}
+
+@keyframes twinkle {
+  0%, 64%, 100% { opacity: 0; }
+  22%, 34% { opacity: 1; }
+}

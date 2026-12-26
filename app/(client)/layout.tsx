@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
-import Header from "@/components/Header";
+import Navbar from "@/components/layout/navbar/Navbar";
+import { CartProvider } from "@/app/cart-provider";
 
 export const metadata: Metadata = {
   title: "Fuzzy Kids.",
@@ -8,12 +9,14 @@ export const metadata: Metadata = {
     "fuzzy kids store front, your one stop shop for your stationaries",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className=" storefront-shell flex min-h-screen flex-col">
-      <Header  />
-      <div className="flex-1">{children}</div>
-      <Footer />
-    </div>
+    <CartProvider>
+      <div className=" storefront-shell flex min-h-screen flex-col">
+        <Navbar />
+        <div className="storefront-content storefront-split-background flex-1">{children}</div>
+        <Footer />
+      </div>
+    </CartProvider>
   );
 }

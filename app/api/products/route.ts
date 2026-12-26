@@ -1,44 +1,35 @@
 import { productWriteDenied } from "@/lib/auth";
-import { NextResponse } from "next/server";
+import { validateProduct } from "@/lib/admin/product-input";
+import { productJson } from "@/lib/admin/request-body";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
-    const products = await prisma.product.findMany({
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-    return NextResponse.json(products);
+    return Response.json(await prisma.product.findMany({ orderBy: { createdAt: "desc" } }));
   } catch (error) {
-    console.error(error);
-
-    return NextResponse.json(
-      { error: "Failed to fetch products" },
-      { status: 500 },
-    );
+    console.error("Failed to fetch products:", error);
+    return Response.json({ error: "Failed to fetch products" }, { status: 500 });
   }
 }
+
 export async function POST(request: Request) {
   const denied = await productWriteDenied(request);
   if (denied) return denied;
+  const body = await productJson(request);
+  if (body instanceof Response) return body;
 
-  const body = await request.json();
+  let data;
+  try {
+    data = validateProduct(body.data, false);
+  } catch (error) {
+    return Response.json({ error: (error as Error).message }, { status: 400 });
+  }
 
-  const saved1 = await prisma.product.create({
-    data: {
-      name: body.name,
-      price: body.price,
-      available: body.available,
-      image: body.image,
-      category: body.category,
-      isNewArrival: body.isNewArrival === true,
-
-    },
-  });
-  return Response.json({
-    message: "Product created successfully",
-    data: saved1,
-  });
+  try {
+    const product = await prisma.product.create({ data });
+    return Response.json({ message: "Product created successfully", data: product }, { status: 201 });
+  } catch (error) {
+    console.error("Failed to create product:", error);
+    return Response.json({ error: "Could not create the product." }, { status: 500 });
+  }
 }

@@ -107,10 +107,28 @@ enum Role {
 }
 
 model User {
-  id           String @id @default(cuid())
-  email        String @unique
-  role         Role   @default(CUSTOMER)
-  orders       Order[]
-  passwordHash String?
-  googleSub    String? @unique
+  id                       String    @id @default(cuid())
+  email                    String    @unique
+  role                     Role      @default(CUSTOMER)
+  orders                   Order[]
+  passwordHash             String?
+  googleId                 String?   @unique
+  image                    String?
+  sessionVersion           Int       @default(0)
+  passwordResetTokenHash   String?   @unique
+  passwordResetExpiresAt   DateTime?
+  passwordResetRequestedAt DateTime?
+  googleLinkAttempt         GoogleLinkAttempt?
+}
+
+model GoogleLinkAttempt {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash      String   @unique
+  googleId       String
+  email          String
+  sessionVersion Int
+  expiresAt      DateTime
+  attempts       Int      @default(0)
+  destination    String?
 }

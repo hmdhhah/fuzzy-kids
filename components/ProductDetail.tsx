@@ -1,31 +1,47 @@
 "use client";
 
-import Image from "next/image";
+import type { Prisma } from "@prisma/client";
+import { ChevronRight, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/app/cart-provider";
-import Logo from "./Logo";
+import { formatPrice } from "@/lib/categories";
+import Container from "./Container";
+import ProductImageGallery from "./ProductImageGallery";
+import RelatedProducts from "./RelatedProducts";
+import type { StorefrontProduct } from "./StorefrontProductCard";
+import styles from "./ProductDetail.module.css";
 
-export type ProductDetailData = {
-  id: number;
-  name: string;
-  price: number | string;
-  available: boolean;
-  image: string | null;
-  category: string | null;
+export type ProductDetailData = StorefrontProduct & {
+  options?: Prisma.JsonValue;
 };
 
-type ProductDetailProps = {
-  product: ProductDetailData;
-};
+function readRecord(value: Prisma.JsonValue | undefined): Prisma.JsonObject {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
 
-export default function ProductDetail({ product }: ProductDetailProps) {
+function readText(value: Prisma.JsonValue | undefined) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export default function ProductDetail({ product }: { product: ProductDetailData }) {
   const [quantity, setQuantity] = useState(1);
   const { addItem, ready } = useCart();
   const router = useRouter();
 
-  const price = Number(product.price);
+  const category = product.category?.trim();
+  const options = readRecord(product.options);
+  const extraImages = Array.isArray(options.images) ? options.images : [];
+  const images = [...new Set([product.image, ...extraImages]
+    .map(readText)
+    .filter((src) => /^(\/|https?:\/\/|data:image\/|blob:)/i.test(src)))];
+  const description = readText(options.description);
+  const delivery = readText(options.deliveryInformation);
+  const specifications = Object.entries(readRecord(options.specifications)).flatMap(([label, value]) => {
+    const text = typeof value === "number" ? String(value) : readText(value);
+    return label.trim() && text ? [{ label: label.trim(), text }] : [];
+  });
 
   function handleAddToBag() {
     if (!ready || !product.available) return;
@@ -35,104 +51,108 @@ export default function ProductDetail({ product }: ProductDetailProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[#faf8f5] text-stone-900">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
-        <Logo />
-        <Link
-          href="/"
-          className="text-sm text-stone-500 transition hover:text-stone-900"
-        >
-          ← Back to shop
-        </Link>
-      </header>
+    <main className={styles.page}>
+      <div className={`${styles.intro} ${styles.reveal}`}>
+        <Container className="sm:px-6">
+          <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+            <ol>
+              <li><Link href="/shop">Shop</Link></li>
+              {category && (
+                <li>
+                  <ChevronRight aria-hidden="true" size={14} />
+                  <Link href={{ pathname: "/shop", query: { category } }}>{category}</Link>
+                </li>
+              )}
+              <li aria-current="page">
+                <ChevronRight aria-hidden="true" size={14} />
+                <span>{product.name}</span>
+              </li>
+            </ol>
+          </nav>
 
-      <section className="mx-auto grid max-w-7xl gap-10 px-6 pb-20 pt-6 md:grid-cols-2 md:gap-16 md:pt-10">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-[#f0e9df] md:aspect-auto md:self-stretch">
-          {" "}
-          {product.image ? (
-            <Image
-              src={product.image}
-              alt={product.name}
-              fill
-              unoptimized
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-              priority
-            />
-          ) : (
-            <div className="grid h-full place-items-center text-sm text-stone-400">
-              Product image coming soon
-            </div>
-          )}
-          <span className="absolute left-5 top-5 rounded-full bg-white/85 px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] backdrop-blur">
-            {product.category || "Made for cuddles"}
-          </span>
-        </div>
+          <div className={styles.panels}>
+            <section aria-labelledby="product-title" className={styles.mainPanel}>
+              <ProductImageGallery productId={product.id} images={images} name={product.name} />
 
-        <div className="flex flex-col justify-center py-2 md:py-8">
-          <p className="text-xs font-medium uppercase tracking-[0.22em] text-rose-500">
-            Little surprises for your little buddies
-          </p>
+              <div className={styles.purchase}>
+                {category && <p className={styles.category}>{category}</p>}
+                <h1 id="product-title" className={styles.title}>{product.name}</h1>
+                <p className={styles.price}>{formatPrice(Number(product.price))}</p>
+                <p className={styles.availability}>
+                  <span aria-hidden="true" data-available={product.available} />
+                  {product.available ? "In stock" : "Out of stock"}
+                </p>
 
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
-            {product.name}
-          </h1>
+                <div className={styles.purchaseControls}>
+                  <div className={styles.quantityRow}>
+                    <span>Quantity</span>
+                    <div className={styles.quantity} role="group" aria-label="Quantity controls">
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        disabled={quantity === 1 || !product.available}
+                        onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                      >
+                        <Minus size={17} aria-hidden="true" />
+                      </button>
+                      <output aria-label="Quantity">{quantity}</output>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        disabled={!product.available}
+                        onClick={() => setQuantity((value) => value + 1)}
+                      >
+                        <Plus size={17} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
 
-          <p className="mt-5 text-2xl font-medium">₹{price.toFixed(2)}</p>
+                  <button
+                    type="button"
+                    className={styles.addToBag}
+                    disabled={!ready || !product.available}
+                    onClick={handleAddToBag}
+                  >
+                    {product.available ? "Add to Bag" : "Out of stock"}
+                  </button>
+                </div>
+              </div>
+            </section>
 
-          <p className="mt-6 max-w-lg leading-7 text-stone-600">
-            Some gifts make them smile twice. Once when they open them, and again every time they use them.
-          </p>
+            <section aria-labelledby="product-information" className={styles.information}>
+              <h2 id="product-information">Product Information</h2>
+              {description && <p className={styles.detailText}>{description}</p>}
 
-          <div className="mt-8 flex items-center gap-3 text-sm">
-            <span
-              className={`size-2  ${product.available ? "bg-emerald-500" : "bg-stone-300"}`}
-            />
-            <span className="text-stone-600">
-              {product.available
-                ? "Ready for a new home"
-                : "Currently out of stock"}
-            </span>
+              {specifications.length > 0 && (
+                <div className={styles.detailGroup}>
+                  <h3>Specifications</h3>
+                  <dl>
+                    {specifications.map(({ label, text }) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {delivery && (
+                <div className={styles.detailGroup}>
+                  <h3>Delivery</h3>
+                  <p className={styles.detailText}>{delivery}</p>
+                </div>
+              )}
+
+              {!description && !specifications.length && !delivery && (
+                <p className={styles.detailText}>No additional product details are available.</p>
+              )}
+            </section>
           </div>
+        </Container>
+      </div>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <div className="flex h-14 items-center  border border-stone-200 bg-white">
-              <button
-                type="button"
-                aria-label="Decrease quantity"
-                onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-                className="grid size-12 place-items-center text-lg text-stone-500 hover:text-stone-900"
-              >
-                −
-              </button>
-              <span className="w-6 text-center text-sm">{quantity}</span>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                onClick={() => setQuantity((value) => value + 1)}
-                className="grid size-12 place-items-center text-lg text-stone-500 hover:text-stone-900"
-              >
-                +
-              </button>
-            </div>
-
-            <button
-              type="button"
-              disabled={!ready || !product.available}
-              onClick={handleAddToBag}
-              className="h-14 flex-1 border border-stone-200  bg-[#b23b5c] px-8 text-sm font-medium text-white! transition hover:bg-white hover:text-black! disabled:cursor-not-allowed disabled:bg-stone-300"
-            >
-              {product.available ? `Add ${quantity} to bag` : "Out of stock"}
-            </button>
-          </div>
-
-          <div className="mt-10 grid grid-cols-3 border-t border-stone-200 pt-6 text-center text-xs text-stone-500">
-            <div>Fun to use</div>
-            <div className="border-x border-stone-200">- Perfect for gifting</div>
-            <div>Picked with care</div>
-          </div>
-        </div>
-      </section>
+      <RelatedProducts product={product} />
     </main>
   );
 }

@@ -1,150 +1,112 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
 import { uploadProductImage } from "@/lib/upload-product-image";
-import { useState, type FormEvent } from "react";
+import { saveProductRequest } from "@/components/admin/ProductControls";
+import { ProductThumbnail } from "@/components/admin/ProductThumbnail";
 
-type ProductFormData = {
+type EditableProduct = {
+  id: number;
   name: string;
-  price: number;
+  price: string;
+  category: string | null;
+  image: string | null;
   available: boolean;
-  image: string;
-  category: string;
   isNewArrival: boolean;
 };
 
-type AddProductProps = {
-  onAddProduct: (product: ProductFormData) => void | Promise<void>;
-};
-
-export default function AddProduct({ onAddProduct }: AddProductProps) {
+export default function AddProduct({ product, categories }: { product?: EditableProduct; categories: string[] }) {
+  const router = useRouter();
+  const uploaded = useRef<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-
-    const formElement = event.currentTarget;
-    const formData = new FormData(formElement);
-    const name = String(formData.get("name") ?? "").trim();
-    const price = Number(formData.get("price"));
-    const imageFile = formData.get("image");
-    const category = String(formData.get("category") ?? "").trim();
-    const available = formData.get("available") === "on";
-    const isNewArrival = formData.get("isNewArrival") === "on";
-
-
-    if (!name || !(imageFile instanceof File) || !imageFile.size || !category || !Number.isFinite(price) || price <= 0) {
-      setError("Enter a name, valid price, image, and category.");
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name") ?? "").trim();
+    const price = String(data.get("price") ?? "").trim();
+    if (!name || !/^\d{1,9}(?:\.\d{1,2})?$/.test(price) || Number(price) <= 0) {
+      setError("Enter a product name and a price with up to two decimal places.");
       return;
     }
 
     setIsSaving(true);
+    setError("");
     try {
-      const image = await uploadProductImage(imageFile);
-      await onAddProduct({
+      const file = data.get("image");
+      let image: string | undefined;
+      if (file instanceof File && file.size) {
+        if (file.size > 4 * 1024 * 1024) throw new Error("Choose an image up to 4 MB.");
+        uploaded.current ??= await uploadProductImage(file);
+        image = uploaded.current;
+      }
+      if (!product && !image) throw new Error("Choose an image for the new product.");
+
+      const category = String(data.get("category") ?? "").trim();
+      await saveProductRequest(product ? `/api/products/${product.id}` : "/api/products", product ? "PATCH" : "POST", {
         name,
         price,
-        available,
-        image,
         category,
-        isNewArrival,
+        available: data.get("available") === "on",
+        isNewArrival: data.get("isNewArrival") === "on",
+        ...(image && { image }),
       });
-      formElement.reset();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not add the product.");
-    } finally {
+      router.replace(`/admin/products?notice=${product ? "updated" : "created"}`);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not save the product.");
       setIsSaving(false);
     }
   }
 
-  const fieldClass =
-    "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-100";
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div>
-        <label
-          htmlFor="name"
-          className="block text-sm font-medium text-gray-700"
-        >
+    <form onSubmit={handleSubmit} className="admin-panel admin-panel-padding w-full max-w-3xl" aria-busy={isSaving}>
+      <fieldset disabled={isSaving} className="grid gap-5">
+        <legend className="admin-section-heading mb-4">Product information</legend>
+        <label className="admin-field">
           Product name
+          <input name="name" className="admin-input" defaultValue={product?.name} maxLength={160} required />
         </label>
-        <input id="name" name="name" required className={fieldClass} />
-      </div>
-
-      <div>
-        <label
-          htmlFor="price"
-          className="block text-sm font-medium text-gray-700"
-        >
-          Price (₹)
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="admin-field">
+            Price (₹)
+            <input name="price" className="admin-input" type="number" min="0.01" max="999999999.99" step="0.01" defaultValue={product?.price} required />
+          </label>
+          <label className="admin-field">
+            Category
+            <input name="category" className="admin-input" list="admin-product-categories" defaultValue={product?.category ?? ""} maxLength={120} />
+            <datalist id="admin-product-categories">
+              {categories.map((category) => <option key={category} value={category} />)}
+            </datalist>
+          </label>
+        </div>
+        <div className="grid gap-2">
+          {product?.image && <ProductThumbnail image={product.image} large />}
+          <label className="admin-field">
+            {product ? "Replace product image" : "Product image"}
+            <input name="image" className="admin-input" type="file" accept="image/jpeg,image/png,image/webp"
+              required={!product} aria-describedby="product-image-hint" onChange={() => { uploaded.current = null; }} />
+          </label>
+          <p id="product-image-hint" className="admin-muted text-sm">JPEG, PNG, or WebP up to 4 MB.</p>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input name="available" type="checkbox" defaultChecked={product?.available ?? true} className="size-4 accent-rose-800" />
+          Available for sale
         </label>
-        <input
-          id="price"
-          name="price"
-          type="number"
-          min="0.01"
-          step="0.01"
-          required
-          className={fieldClass}
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="category"
-          className="block text-sm font-medium text-gray-700"
-        >
-          Category
+        <label className="flex items-center gap-2 text-sm">
+          <input name="isNewArrival" type="checkbox" defaultChecked={product?.isNewArrival} className="size-4 accent-rose-800" />
+          Show in New Arrivals
         </label>
-        <input id="category" name="category" required className={fieldClass} />
-      </div>
-
-      <div>
-        <label
-          htmlFor="image"
-          className="block text-sm font-medium text-gray-700"
-        >
-          Product image
-        </label>
-        <input
-          id="image"
-          name="image"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          required
-          className={fieldClass}
-        />
-        <p className="mt-1 text-sm text-gray-600">JPEG, PNG, or WebP up to 4 MB.</p>
-      </div>
-
-      <label className="flex items-center gap-2 text-sm text-gray-700">
-        <input
-          name="available"
-          type="checkbox"
-          defaultChecked
-          className="size-4 accent-pink-600"
-        />
-        Available for sale
-      </label>
-<label className="flex items-center gap-2 text-sm text-gray-700">
-  <input
-    name="isNewArrival"
-    type="checkbox"
-    className="size-4 accent-pink-600"
-  />
-  Show in New Arrivals
-</label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={isSaving}
-        className="rounded-lg bg-pink-600 px-5 py-3 font-medium text-white hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSaving ? "Adding product…" : "Add product"}
-      </button>
+        {error && <p role="alert" className="admin-notice admin-notice-error">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="admin-button admin-button-primary">
+            {isSaving ? "Saving…" : product ? "Save changes" : "Add product"}
+          </button>
+          <Link href="/admin/products" className="admin-button">Cancel</Link>
+        </div>
+      </fieldset>
     </form>
   );
 }

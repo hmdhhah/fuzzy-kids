@@ -1,11 +1,17 @@
 import "./globals.css";
-import { CartProvider } from "./cart-provider";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+  auth,
+}: {
+  children: React.ReactNode;
+  auth: React.ReactNode;
+}) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className=" flex min-h-full flex-col">
-        <CartProvider>{children}</CartProvider>
+        {children}
+        {auth}
       </body>
     </html>
   );

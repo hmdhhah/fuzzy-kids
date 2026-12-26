@@ -6,6 +6,7 @@
 
 :root {
   --cream: #f5eedb;
+  --storefront-blush: #fdcbd0;
   --ink: #3f281b;
   --muted: oklch(0.97 0 0);
   --pink: #d94f7c;
@@ -328,12 +329,6 @@ button {
   color: #795e47;
   font-size: 14px;
 }
-.price {
-  color: var(--pink);
-  font:
-    italic 29px Georgia,
-    serif;
-}
 .category-peek {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -373,12 +368,6 @@ button {
   font:
     31px Georgia,
     serif;
-}
-.addtobag {
-  background-color: #b23b5c;
-  /* border-radius: 32px; */
-  font-weight: 600;
-  color: white;
 }
 @media (min-width: 1600px) {
   .hero {
@@ -523,9 +512,6 @@ button {
   .rating small {
     font-size: 11px;
   }
-  .price {
-    font-size: 23px;
-  }
   .category-peek {
     display: flex;
     gap: 12px;
@@ -655,43 +641,242 @@ button {
 }
 .storefront-shell {
   position: relative;
+  background: var(--storefront-blush);
 }
 
-/* Put the header over the image on the homepage. */
-.storefront-shell:has(.storefront > .hero) > .storefront-header {
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.product-photo) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-new(.product-photo-enter) {
+  animation: product-photo-enter 180ms ease-out both;
+}
+
+@keyframes product-photo-enter {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+.storefront-split-background {
+  --blush-height: min(50%, clamp(15rem, 75vw, 20rem));
+  background: linear-gradient(
+    var(--storefront-blush) var(--blush-height),
+    var(--cream) var(--blush-height)
+  );
+}
+
+.storefront-shell:has(.storefront > .hero) {
+  overflow: clip;
+}
+
+.storefront-content:has(> .storefront > .hero) {
+  background: var(--cream);
+}
+
+.storefront-shell .storefront:has(> .hero) {
+  --hero-pink: var(--storefront-blush);
+  isolation: isolate;
+  overflow: visible;
+}
+
+.storefront-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 1rem clamp(1rem, 4vw, 3rem) 1.4rem;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.storefront-header-panel {
+  pointer-events: auto;
+  border: 1px solid var(--ink);
+  border-radius: 1rem;
+  background: #fffaf3;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+
+@media (width < 40rem) {
+  .storefront-shell:has(.shop-page) .storefront-header {
+    padding-inline: 0.75rem;
+  }
+
+  .storefront-shell:has(.shop-page) .storefront-header-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0;
+    padding: 0.55rem 0.5rem;
+  }
+
+  .storefront-shell:has(.shop-page) .storefront-header-brand {
+    display: contents;
+  }
+
+  .storefront-shell:has(.shop-page) .storefront-mobile-menu-trigger {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .storefront-shell:has(.shop-page) .storefront-header-panel .wordmark {
+    white-space: nowrap;
+    font-size: clamp(1.35rem, 7vw, 1.75rem);
+    line-height: 1;
+  }
+
+  .storefront-shell:has(.shop-page) .storefront-header-actions {
+    justify-self: end;
+    gap: 0;
+    margin-left: 0;
+  }
+
+  .shop-heading {
+    padding-top: 2.25rem;
+  }
+
+  .shop-heading h1 {
+    font-weight: 700;
+  }
+
+  .storefront-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem 0.75rem;
+    padding-top: 2rem;
+  }
+
+  .shop-sort-trigger {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    min-height: 2.875rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: 0 0.25rem 0.875rem rgb(63 40 27 / 24%);
+  }
+
+  .shop-sort-trigger:focus-visible {
+    outline: 2px solid var(--pink-dark);
+    outline-offset: 3px;
+  }
+
+  .home-collection .shop-sort-trigger {
+    position: sticky;
+    inset-inline: auto;
+    width: calc(100% - 2rem);
+    margin: 1rem auto 0;
+  }
+
+  .storefront-shell:has(.shop-page .shop-sort-trigger) > footer {
+    padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+.storefront:has(> .home-new-arrivals) {
+  --new-arrivals-overlap: clamp(1.5rem, 5vw, 4rem);
+}
+
+.home-new-arrivals {
+  position: relative;
+  width: min(calc(100% - clamp(2rem, 8vw, 6rem)), 84rem);
+  margin: calc(-1 * var(--new-arrivals-overlap)) auto 0;
+  padding-block: clamp(1.75rem, 4vw, 3.5rem);
+  border-radius: clamp(1.25rem, 4vw, 3rem);
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.home-new-arrivals::before {
+  content: "";
   position: absolute;
-  inset: 0 0 auto;
-  z-index: 20;
-  background: transparent;
-  color: #fff8f0;
-}
-
-.storefront-shell:has(.storefront > .hero) > .storefront-header .wordmark,
-.storefront-shell:has(.storefront > .hero) > .storefront-header .main-nav {
-  color: inherit;
+  top: 0;
+  left: 50%;
+  z-index: -1;
+  width: 100vw;
+  height: 50%;
+  transform: translateX(-50%);
+  background: var(--hero-pink);
 }
 
 .storefront > .hero {
-  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(24rem, 65svh, 42rem);
   margin: 0;
   border-radius: 0;
-  background:
-    linear-gradient(
-      to bottom,
-      rgba(25, 24, 24, 0.94) 0,
-      rgba(81, 62, 68, 0.82) 4rem,
-      rgba(59, 56, 58, 0.36) 7rem,
-      transparent 12rem
-    ),
-    #fff7ed url("/images/banner.png") center / cover no-repeat;
+  overflow: visible;
+  background: none;
+}
+
+.storefront > .hero::before {
+  content: "";
+  position: absolute;
+  inset: -10rem 0 0;
+  z-index: -1;
+  background: var(--hero-pink) url("/images/blush-stationery-hero.webp") center bottom / cover no-repeat;
 }
 
 .storefront > .hero:has(> .hero-intro) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center start;
-  padding: 7rem clamp(1.25rem, 6vw, 6rem) 3rem;
+  padding: 3rem clamp(1.25rem, 6vw, 6rem) calc(2rem + clamp(1.5rem, 5vw, 4rem));
   
+}
+
+.storefront > .hero:has(+ .home-new-arrivals) {
+  align-items: end;
+  padding-bottom: calc(var(--new-arrivals-overlap) + 0.5rem);
+}
+
+@media (max-width: 900px) {
+  .storefront > .hero:has(> .hero-intro) {
+    min-height: clamp(13rem, 34vw, 19rem);
+    align-items: center;
+    padding-top: 1.5rem;
+    padding-bottom: calc(1.5rem + var(--new-arrivals-overlap, 0px));
+  }
+
+  .storefront > .hero::before {
+    background: var(--hero-pink);
+  }
+
+  .storefront > .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 var(--new-arrivals-overlap, 0px);
+    z-index: -1;
+    background:
+      linear-gradient(to bottom, var(--hero-pink), transparent 20%),
+      linear-gradient(
+        to right,
+        var(--hero-pink),
+        color-mix(in srgb, var(--hero-pink) 88%, transparent) 48%,
+        color-mix(in srgb, var(--hero-pink) 20%, transparent)
+      ),
+      url("/images/blush-stationery-hero.webp") right bottom / cover no-repeat;
+  }
 }
 
 .hero-intro {
@@ -720,11 +905,3 @@ button {
   line-height: 1.5;
   color: #282828;
 }
-
-.hero-intro a {
-  text-shadow: none;
-  color: white;
-}
-.hero-intro a:hover{
-  color: #b93763;
-} 

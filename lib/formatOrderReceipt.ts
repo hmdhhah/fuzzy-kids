@@ -1,3 +1,5 @@
+import { formatOrderNumber } from "@/lib/order-number";
+
 type ReceiptItem = {
   name: string;
   price: number;
@@ -5,7 +7,7 @@ type ReceiptItem = {
 };
 
 type ReceiptOrder = {
-  orderNumber: string;
+  orderId: number;
   items: ReceiptItem[];
   total: number;
 };
@@ -37,7 +39,7 @@ export function formatOrderReceipt(order: ReceiptOrder) {
     "*FUZZY KIDS*",
     divider,
     "*ORDER RECEIPT*",
-    `Order ID: ${order.orderNumber}`,
+    formatOrderNumber(order.orderId),
     divider,
     items,
     divider,

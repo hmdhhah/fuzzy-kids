@@ -1,12 +1,17 @@
 "use client";
 
 import axios from "axios";
-import { SquarePen, Trash } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useCart } from "@/app/cart-provider";
-import { useRouter } from "next/navigation";
+import ShopByCategory from "@/components/Category/ShopByCategory";
+import { categoryKey } from "@/lib/categories";
+import ShopByActivity from "./ShopByActivity";
+import StorefrontProductCard from "./StorefrontProductCard";
+import { matchesStationeryActivity, stationeryActivities } from "@/lib/stationery-activities";
+import SparkleHeading from "./SparkleHeading";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import CarouselNavigation from "@/components/ui/carousel-navigation";
+import CarouselPagination from "@/components/ui/carousel-pagination";
+import ShopSort, { type ProductSort } from "./ShopSort";
 
 type Product = {
   id: number;
@@ -22,20 +27,28 @@ type ProductCardProps = {
   onEdit?: (product: Product) => void;
   onDelete?: (id: string) => void;
   collection?: "new-arrivals" | "shop-collection";
+  homepage?: boolean;
+  category?: string;
+  activityId?: string;
 };
 
+function sortProducts(products: Product[], sort: ProductSort) {
+  if (sort === "newest") return products;
+
+  const direction = sort === "price-asc" ? 1 : -1;
+  return [...products].sort((a, b) => direction * (Number(a.price) - Number(b.price)));
+}
+
 export default function ProductCard({
-  isAdmin,
-  onEdit,
-  onDelete,
   collection,
+  homepage,
+  category,
+  activityId,
 }: ProductCardProps) {
-  const router = useRouter();
-  const { addItem, ready } = useCart();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [sort, setSort] = useState<ProductSort>("newest");
   useEffect(() => {
     async function loadProducts() {
       try {
@@ -56,9 +69,17 @@ export default function ProductCard({
     loadProducts();
   }, []);
 
-  const visibleProducts = collection
+  const collectionMatches = collection
     ? products.filter((product) => product.isNewArrival === (collection === "new-arrivals"))
     : products;
+  const selectedCategory = categoryKey(category);
+  const activity = stationeryActivities.find(({ id }) => id === activityId);
+  const categoryMatches = selectedCategory
+    ? collectionMatches.filter((product) => categoryKey(product.category) === selectedCategory)
+    : collectionMatches;
+  const visibleProducts = activity
+    ? categoryMatches.filter((product) => matchesStationeryActivity(product, activity))
+    : categoryMatches;
 
   if (collection && (loading || error || visibleProducts.length === 0)) {
     return null;
@@ -76,61 +97,67 @@ export default function ProductCard({
     return <p className="mt-10 text-center">No products available.</p>;
   }
 
-  const grid = (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 pt-6 sm:grid-cols-2 sm:gap-6 sm:px-6 lg:grid-cols-4">
-      {visibleProducts.map((product) => (
-        <div
-          key={product.id}
-          className="group relative min-w-0  bg-[#f9ede0] p-4 border border-black hover:shadow-md"
-        >
-          <Link key={product.id} href={`/products/${product.id}`}>
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-gray-100">
-              <Image
-                src={product.image || "/images/plush-hero.png"}
-                alt={product.name}
-                fill
-                unoptimized
-                sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
-              />
-            </div>
-          </Link>
-
-          <div className="mt-4 flex flex-col gap-1">
-            {product.category && (
-              <p className="text-xs uppercase tracking-wider text-gray-500">
-                {product.category}
-              </p>
-            )}
-            <Link key={product.id} href={`/products/${product.id}`}>
-              <h3 className="wrap-anywhere text-sm font-semibold text-gray-900">
-                {product.name}
-              </h3>
-            </Link>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-              <p className="price">₹{Number(product.price).toFixed(2)}</p>
-             
-                <button
-                  type="button"
-                  onClick={() => {
-                    addItem(product.id, 1);
-                    router.push("/cart");
-                  }}
-                  disabled={!ready || !product.available}
-
-                  className="addtobag px-4 py-3 text-sm disabled:cursor-not-allowed  cursor-pointer"
-                >
-                  {product.available ? "Add to Bag" : "Out of Stock"}
-                </button>
-             
-            </div>
-          </div>
-        </div>
+  const renderGrid = (items: Product[]) => (
+    <div className="storefront-product-grid mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 pt-6 sm:grid-cols-2 sm:gap-6 sm:px-6 lg:grid-cols-4">
+      {items.map((product) => (
+        <StorefrontProductCard key={product.id} product={product} />
       ))}
     </div>
   );
+
+  if (homepage) {
+    const newArrivals = products.filter((product) => product.isNewArrival);
+    const collectionProducts = products.filter((product) => !product.isNewArrival);
+
+    return (
+      <>
+        {newArrivals.length > 0 && (
+          <section className="home-product-section  home-new-arrivals" aria-labelledby="home-new-arrivals">
+            <h2 id="home-new-arrivals" className="px-4 text-center font-serif text-3xl sm:text-4xl">
+              New Arrivals
+            </h2>
+            <Carousel
+              aria-labelledby="home-new-arrivals"
+              opts={{ align: "start", slidesToScroll: "auto", containScroll: "trimSnaps" }}
+              className="mx-auto mt-3 max-w-7xl px-5 sm:px-7"
+            >
+              <div className="relative">
+                <CarouselContent className="py-3 sm:-ml-6">
+                  {newArrivals.map((product) => (
+                    <CarouselItem key={product.id} className="sm:basis-1/2 sm:pl-6 lg:basis-1/4">
+                      <StorefrontProductCard product={product} />
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselNavigation />
+              </div>
+              <CarouselPagination label="New Arrivals" />
+            </Carousel>
+          </section>
+        )}
+        <ShopByActivity products={products} />
+        <ShopByCategory products={products} />
+        {collectionProducts.length > 0 && (
+          <section className="home-product-section home-collection mt-6 sm:mt-20 lg:mt-24" aria-labelledby="shop-collection">
+            <SparkleHeading
+              id="shop-collection"
+              className="mx-auto max-w-7xl px-4 font-serif sm:px-6 mb-3 "
+            />
+            {renderGrid(sortProducts(collectionProducts, sort))}
+            {collectionProducts.length > 1 && <ShopSort value={sort} onChange={setSort} />}
+          </section>
+        )}
+      </>
+    );
+  }
+
   if (!collection) {
-    return grid;
+    return (
+      <>
+        {renderGrid(sortProducts(visibleProducts, sort))}
+        {visibleProducts.length > 1 && <ShopSort value={sort} onChange={setSort} />}
+      </>
+    );
   }
 
   return (
@@ -142,7 +169,7 @@ export default function ProductCard({
       >
         {collection === "new-arrivals" ? "New Arrivals" : "Shop the Collection"}
       </h2>
-      {grid}
+      {renderGrid(visibleProducts)}
     </section>
 <section>
   

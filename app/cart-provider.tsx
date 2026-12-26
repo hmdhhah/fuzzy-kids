@@ -24,27 +24,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem(CART_KEY);
-      const parsed = savedCart ? JSON.parse(savedCart) : [];
-
-      if (Array.isArray(parsed)) {
-        setItems(
-          parsed.filter(
-            (item): item is CartItem =>
-              item != null &&
-              Number.isSafeInteger(item.productId) &&
-              item.productId > 0 &&
-              Number.isSafeInteger(item.quantity) &&
-              item.quantity > 0,
-          ),
-        );
+    let mounted = true;
+    queueMicrotask(() => {
+      if (!mounted) return;
+      try {
+        const savedCart = localStorage.getItem(CART_KEY);
+        const parsed: unknown = savedCart ? JSON.parse(savedCart) : [];
+        if (Array.isArray(parsed)) {
+          setItems(parsed.filter((item): item is CartItem =>
+            item != null &&
+            Number.isSafeInteger(item.productId) && item.productId > 0 &&
+            Number.isSafeInteger(item.quantity) && item.quantity > 0,
+          ));
+        }
+      } catch {
+        // Start with an empty cart if storage cannot be read.
+      } finally {
+        setReady(true);
       }
-    } catch {
-      // Start with an empty cart if storage cannot be read.
-    } finally {
-      setReady(true);
-    }
+    });
+    return () => { mounted = false; };
   }, []);
 
   useEffect(() => {

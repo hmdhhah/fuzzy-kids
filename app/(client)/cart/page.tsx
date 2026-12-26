@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "../../cart-provider";
+import EmptyCart from "./EmptyCart";
 
 type Product = {
   id: number;
@@ -19,6 +21,14 @@ const formatPrice = new Intl.NumberFormat("en-IN", {
 });
 
 export default function CartPage() {
+  return (
+    <main className="cart-page">
+      <CartContent />
+    </main>
+  );
+}
+
+function CartContent() {
   const { items, ready, setQuantity, clearCart } = useCart();
   const router = useRouter();
   const checkoutAttempt = useRef<{ cart: string; key: string } | null>(null);
@@ -117,20 +127,20 @@ export default function CartPage() {
     );
   }
 
-  if (!ready) return <p>Loading your bag…</p>;
-
-  if (!hasItems) {
-    return (
-      <main className="mx-auto max-w-2xl px-4 py-8">
-        <h1 className="text-2xl font-semibold">Shopping bag</h1>
-        <p className="my-4">Your bag is empty.</p>
-        <Link href="/shop" className="underline">Continue shopping</Link>
-      </main>
-    );
+  if (!ready) {
+    return <p className="mx-auto max-w-2xl px-4 py-8">Loading your bag…</p>;
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!products) return <p>Loading product details…</p>;
+  if (!hasItems) {
+    return <EmptyCart />;
+  }
+
+  if (error) {
+    return <p role="alert" className="mx-auto max-w-2xl px-4 py-8">{error}</p>;
+  }
+  if (!products) {
+    return <p className="mx-auto max-w-2xl px-4 py-8">Loading product details…</p>;
+  }
 
   const productsById = new Map(products.map((product) => [product.id, product]));
 
@@ -145,7 +155,7 @@ export default function CartPage() {
   }, 0);
 
 return (
-  <main className="mx-auto max-w-6xl px-4 py-10 text-stone-900 sm:px-8">
+  <div className="mx-auto bg-white rounded-3xl mb-5 max-w-6xl px-4 py-10 text-stone-900 sm:px-8">
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
         My Cart
@@ -178,7 +188,8 @@ return (
             <div className="col-span-2 flex min-w-0 items-center gap-4 md:col-span-1">
               <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-stone-100">
                 {product?.image && (
-                  <img
+                  <Image
+                    unoptimized
                     src={product.image}
                     alt=""
                     width={80}
@@ -266,7 +277,7 @@ return (
           type="button"
           onClick={checkout}
           disabled={pending || lines.some(({ product }) => !product?.available)}
-          className="flex w-full justify-between rounded-xl bg-rose-900 px-4 py-3 font-semibold text-white disabled:opacity-60"
+          className="flex w-full justify-between rounded-xl bg-[#b93763] px-4 py-3 font-semibold text-white disabled:opacity-60"
         >
           <span>{pending ? "Saving order…" : "Buy Now"}</span>
           <span>{formatPrice.format(subtotal)}</span>
@@ -274,6 +285,6 @@ return (
         {checkoutError && <p className="mt-3 text-sm text-rose-800" role="alert">{checkoutError}</p>}
       </div>
     </section>
-  </main>
+  </div>
 );
 }

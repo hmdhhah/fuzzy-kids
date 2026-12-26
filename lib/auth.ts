@@ -14,8 +14,8 @@ function sessionKey() {
   return key;
 }
 
-export async function createSession(userId: string) {
-  const token = await new SignJWT({})
+export async function createSession(userId: string, sessionVersion: number) {
+  const token = await new SignJWT({ sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(issuer)
     .setSubject(userId)
@@ -38,6 +38,7 @@ export const getCurrentUser = cache(async () => {
 
   const key = sessionKey();
   let userId: string | undefined;
+  let version: unknown;
   try {
     const { payload } = await jwtVerify(token, key, {
       algorithms: ["HS256"],
@@ -45,23 +46,31 @@ export const getCurrentUser = cache(async () => {
       requiredClaims: ["exp", "sub"],
     });
     userId = payload.sub;
+    version = payload.sessionVersion === undefined ? 0 : payload.sessionVersion;
   } catch {
     return null;
   }
 
   if (!userId) return null;
 
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, role: true },
+    select: { id: true, email: true, role: true, sessionVersion: true },
   });
+  if (!user || user.sessionVersion !== version) return null;
+
+  return { id: user.id, email: user.email, role: user.role };
 });
 
 export async function productWriteDenied(request: Request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "Sign in required" }, { status: 401 });
+  const origin = request.headers.get("origin");
   const fetchSite = request.headers.get("sec-fetch-site");
-  if (user.role !== "ADMIN" || (fetchSite && fetchSite !== "same-origin")) {
+  const url = new URL(request.url);
+  const host = request.headers.get("host");
+  const expectedOrigin = process.env.APP_ORIGIN || (host ? `${url.protocol}//${host}` : url.origin);
+  if (user.role !== "ADMIN" || origin !== expectedOrigin || (fetchSite && fetchSite !== "same-origin")) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 }

@@ -1,0 +1,222 @@
+.illustration {
+  --outline: #754e42;
+  --detail: #ad7968;
+  --blush: #efb8bc;
+  --rose: #d88d9a;
+  --rose-ink: #a9606a;
+  --paper: #fff6e7;
+  --beige: #e9c7a7;
+  --motion: 1;
+
+  display: block;
+  width: 100%;
+  max-width: 12.5rem;
+  height: auto;
+  stroke: var(--outline);
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.writing {
+  --cycle: 8.4s;
+  --phase: -0.7s;
+}
+
+.drawing {
+  --cycle: 7.4s;
+  --phase: -2.4s;
+}
+
+.school {
+  --cycle: 7.8s;
+  --phase: -4s;
+}
+
+.desk {
+  --cycle: 9.2s;
+  --phase: -6s;
+}
+
+.reflection {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .illustration {
+    transition: transform 280ms ease-out;
+  }
+
+  .activityLink:focus-visible .illustration {
+    --motion: 1.45;
+    transform: translateY(-3px);
+  }
+
+  @media (hover: hover) {
+    .activityLink:hover .illustration,
+    .illustration:hover {
+      --motion: 1.45;
+      transform: translateY(-3px);
+    }
+  }
+
+  .writingPencil,
+  .firstLine,
+  .secondLine,
+  .paintbrush,
+  .roseDrop,
+  .beigeDrop,
+  .pinkDrop,
+  .backpack,
+  .schoolPencils,
+  .schoolRuler,
+  .reflection,
+  .leftSparkle,
+  .topSparkle,
+  .rightSparkle {
+    animation-duration: var(--cycle);
+    animation-delay: calc(var(--phase) + var(--offset, 0s));
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  .writingPencil {
+    animation-name: write;
+    transform-origin: 112px 76px;
+  }
+
+  .firstLine,
+  .secondLine {
+    stroke-dasharray: 1;
+  }
+
+  .firstLine {
+    animation-name: revealFirstLine;
+  }
+
+  .secondLine {
+    animation-name: revealSecondLine;
+  }
+
+  .paintbrush {
+    animation-name: paint;
+    transform-origin: 113px 81px;
+  }
+
+  .roseDrop,
+  .beigeDrop,
+  .pinkDrop {
+    animation-name: paintDrop;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .beigeDrop {
+    --offset: 0.45s;
+  }
+
+  .pinkDrop {
+    --offset: 0.95s;
+  }
+
+  .backpack {
+    animation-name: bounce;
+  }
+
+  .schoolPencils,
+  .schoolRuler {
+    animation-name: liftStationery;
+  }
+
+  .schoolPencils {
+    --rise: -4px;
+  }
+
+  .schoolRuler {
+    --rise: -6px;
+    --offset: 0.55s;
+  }
+
+  .reflection {
+    animation-name: shimmer;
+  }
+
+  .leftSparkle,
+  .topSparkle,
+  .rightSparkle {
+    animation-name: sparkle;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .leftSparkle {
+    --offset: -0.55s;
+  }
+
+  .rightSparkle {
+    --offset: 0.7s;
+  }
+}
+
+@keyframes write {
+  0%, 100% { transform: translate(0, 0); }
+  13% { transform: translate(16px, -4px) rotate(2deg); }
+  26% { transform: translate(32px, -8px) rotate(-2deg); }
+  31% { transform: translate(19px, calc(-2px * var(--motion))) rotate(-5deg); }
+  37% { transform: translate(3px, 12px); }
+  49% { transform: translate(19px, 8px) rotate(2deg); }
+  61% { transform: translate(34px, 4px); }
+  71%, 88% { transform: translate(30px, calc(-4px * var(--motion))) rotate(-6deg); }
+  96% { transform: translate(2px, -3px) rotate(-3deg); }
+}
+
+@keyframes revealFirstLine {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  13% { stroke-dashoffset: 0.5; }
+  26%, 86% { stroke-dashoffset: 0; opacity: 1; }
+  96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes revealSecondLine {
+  0%, 37% { stroke-dashoffset: 1; opacity: 1; }
+  49% { stroke-dashoffset: 0.5; }
+  61%, 86% { stroke-dashoffset: 0; opacity: 1; }
+  96%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes paint {
+  0%, 76%, 100% { transform: translate(0, 0) rotate(0); }
+  17% { transform: translate(3px, -3px) rotate(calc(-5deg * var(--motion))); }
+  34% { transform: translate(8px, -6px) rotate(calc(6deg * var(--motion))); }
+  54% { transform: translate(3px, -2px) rotate(-3deg); }
+}
+
+@keyframes paintDrop {
+  0%, 15%, 62%, 100% { opacity: 0; transform: translateY(3px) scale(0.65); }
+  35% { opacity: 0.95; transform: translateY(calc(-3px * var(--motion))) scale(1); }
+  50% { opacity: 0.5; transform: translateY(calc(-5px * var(--motion))) scale(0.85); }
+}
+
+@keyframes bounce {
+  0%, 20%, 65%, 100% { transform: translateY(0); }
+  36% { transform: translateY(calc(-3px * var(--motion))); }
+  51% { transform: translateY(calc(-1px * var(--motion))); }
+}
+
+@keyframes liftStationery {
+  0%, 17%, 72%, 100% { transform: translateY(0); }
+  39% { transform: translateY(calc(var(--rise) * var(--motion))); }
+  53% { transform: translateY(calc(var(--rise) * 0.7 * var(--motion))); }
+}
+
+@keyframes shimmer {
+  0%, 12% { opacity: 0; transform: translateX(-38px); }
+  35% { opacity: 0.7; }
+  60%, 100% { opacity: 0; transform: translateX(66px); }
+}
+
+@keyframes sparkle {
+  0%, 13%, 76%, 100% { opacity: 0.3; transform: scale(0.76); }
+  41% { opacity: 1; transform: scale(calc(0.4 + 0.68 * var(--motion))); }
+  55% { opacity: 0.7; transform: scale(0.96); }
+}

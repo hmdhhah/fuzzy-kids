@@ -1,0 +1,148 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 1rem;
+  background: #fffaf3;
+  color: var(--ink);
+}
+
+.media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--cream);
+}
+
+.image {
+  object-fit: cover;
+}
+
+.summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.title {
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+
+.price {
+  margin-top: 0.25rem;
+  color: var(--pink-dark);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.arrow {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.action {
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  background: var(--pink-dark);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.action:disabled {
+  background: var(--cream);
+  color: var(--ink);
+  cursor: not-allowed;
+}
+
+@media (width < 40rem) {
+  :global(.storefront-product-grid) .card {
+    padding: 0.5rem;
+    background: #fffdf8;
+    box-shadow: 3px 4px 0 var(--ink);
+  }
+
+  :global(.storefront-product-grid) .media {
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.storefront-product-grid) .summary {
+    gap: 0.2rem;
+  }
+
+  :global(.storefront-product-grid) .title {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  :global(.storefront-product-grid) .price {
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  :global(.storefront-product-grid) .arrow {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  :global(.storefront-product-grid) .action {
+    margin-top: 0.625rem;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (hover: hover) {
+  .card:hover {
+    box-shadow: 4px 4px 0 #78213f;
+  }
+
+  .action:enabled:hover {
+    background: #78213f;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform 300ms, box-shadow 300ms;
+  }
+
+  .image {
+    transition: transform 500ms;
+  }
+
+  .arrow {
+    transition: transform 300ms;
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-0.25rem);
+    }
+
+    .card:hover .image {
+      transform: scale(1.05);
+    }
+
+    .card:hover .arrow {
+      transform: translate(0.125rem, -0.125rem);
+    }
+  }
+}
